@@ -63,3 +63,64 @@ CREATE INDEX IF NOT EXISTS idx_analysis_tasks_status
 
 CREATE INDEX IF NOT EXISTS idx_analysis_results_task_id
     ON analysis_results(task_id);
+
+CREATE TABLE IF NOT EXISTS forest_analysis_tasks (
+    id UUID PRIMARY KEY,
+
+    source_analysis_id UUID NOT NULL,
+
+    status VARCHAR(20) NOT NULL
+        CHECK (status IN (
+            'PENDING',
+            'PROCESSING',
+            'COMPLETED',
+            'FAILED'
+        )),
+
+    error_message TEXT,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_forest_source_analysis
+        FOREIGN KEY (source_analysis_id)
+        REFERENCES analysis_tasks(id)
+        ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS forest_analysis_results (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+
+    task_id UUID NOT NULL,
+
+    name VARCHAR(100) NOT NULL,
+
+    file_name VARCHAR(255) NOT NULL,
+
+    content_type VARCHAR(100) NOT NULL,
+
+    size BIGINT NOT NULL
+        CHECK (size >= 0),
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_forest_results_task
+        FOREIGN KEY (task_id)
+        REFERENCES forest_analysis_tasks(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT uq_forest_task_result
+        UNIQUE (task_id, name),
+
+    CONSTRAINT uq_forest_result_file
+        UNIQUE (file_name)
+);
+
+CREATE INDEX IF NOT EXISTS idx_forest_analysis_tasks_status
+    ON forest_analysis_tasks(status);
+
+CREATE INDEX IF NOT EXISTS idx_forest_analysis_tasks_source_id
+    ON forest_analysis_tasks(source_analysis_id);
+
+CREATE INDEX IF NOT EXISTS idx_forest_analysis_results_task_id
+    ON forest_analysis_results(task_id);
