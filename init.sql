@@ -1,5 +1,9 @@
+DROP TABLE IF EXISTS forest_analysis_results;
+DROP TABLE IF EXISTS forest_analysis_tasks;
+DROP TABLE IF EXISTS analysis_results;
+DROP TABLE IF EXISTS analysis_tasks;
 
-CREATE TABLE IF NOT EXISTS analysis_tasks (
+CREATE TABLE analysis_tasks (
     id UUID PRIMARY KEY,
 
     status VARCHAR(20) NOT NULL
@@ -27,8 +31,7 @@ CREATE TABLE IF NOT EXISTS analysis_tasks (
         CHECK (date_start <= date_end)
 );
 
-
-CREATE TABLE IF NOT EXISTS analysis_results (
+CREATE TABLE analysis_results (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 
     task_id UUID NOT NULL,
@@ -57,14 +60,7 @@ CREATE TABLE IF NOT EXISTS analysis_results (
         UNIQUE (file_name)
 );
 
-
-CREATE INDEX IF NOT EXISTS idx_analysis_tasks_status
-    ON analysis_tasks(status);
-
-CREATE INDEX IF NOT EXISTS idx_analysis_results_task_id
-    ON analysis_results(task_id);
-
-CREATE TABLE IF NOT EXISTS forest_analysis_tasks (
+CREATE TABLE forest_analysis_tasks (
     id UUID PRIMARY KEY,
 
     source_analysis_id UUID NOT NULL,
@@ -88,14 +84,13 @@ CREATE TABLE IF NOT EXISTS forest_analysis_tasks (
         ON DELETE CASCADE
 );
 
-CREATE TABLE IF NOT EXISTS forest_analysis_results (
+
+CREATE TABLE forest_analysis_results (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 
-    task_id UUID NOT NULL,
+    task_id UUID NOT NULL UNIQUE,
 
-    name VARCHAR(100) NOT NULL,
-
-    file_name VARCHAR(255) NOT NULL,
+    file_name VARCHAR(255) NOT NULL UNIQUE,
 
     content_type VARCHAR(100) NOT NULL,
 
@@ -109,18 +104,21 @@ CREATE TABLE IF NOT EXISTS forest_analysis_results (
         REFERENCES forest_analysis_tasks(id)
         ON DELETE CASCADE,
 
-    CONSTRAINT uq_forest_task_result
-        UNIQUE (task_id, name),
+    CONSTRAINT chk_forest_result_file_name
+        CHECK (file_name = task_id::TEXT || '.geotiff'),
 
-    CONSTRAINT uq_forest_result_file
-        UNIQUE (file_name)
+    CONSTRAINT chk_forest_result_content_type
+        CHECK (content_type = 'image/tiff')
 );
 
-CREATE INDEX IF NOT EXISTS idx_forest_analysis_tasks_status
+CREATE INDEX idx_analysis_tasks_status
+    ON analysis_tasks(status);
+
+CREATE INDEX idx_analysis_results_task_id
+    ON analysis_results(task_id);
+
+CREATE INDEX idx_forest_analysis_tasks_status
     ON forest_analysis_tasks(status);
 
-CREATE INDEX IF NOT EXISTS idx_forest_analysis_tasks_source_id
+CREATE INDEX idx_forest_analysis_tasks_source_id
     ON forest_analysis_tasks(source_analysis_id);
-
-CREATE INDEX IF NOT EXISTS idx_forest_analysis_results_task_id
-    ON forest_analysis_results(task_id);
